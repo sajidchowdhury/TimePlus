@@ -4,7 +4,7 @@ Quick runbook for the raw-VPS deployment. Full audit details live outside the re
 
 ## 1. Requirements
 
-- Ubuntu 22.04/24.04, Apache (or nginx) + **PHP 8.2** + MariaDB/MySQL
+- Ubuntu 22.04/24.04, Apache (or nginx) + **PHP 8.3** + MariaDB/MySQL
 - PHP extensions: `mysql curl mbstring gd xml zip intl`
 - DNS A record: `timeplus.inventoryos.xyz -> VPS IP`
 - **HTTPS is mandatory** — `includes/config.inc.php` sets the session cookie
@@ -17,7 +17,7 @@ git clone https://github.com/sajidchowdhury/TimePlus.git /var/www/timeplus
 cd /var/www/timeplus
 
 # 1) Composer dependencies
-composer update --no-interaction        # otphp constraint already widened for PHP 8.x
+composer install --no-interaction --prefer-dist
 
 # 2) Secrets file (NOT in git)
 cp includes/secrets.sample.php includes/secrets.php
