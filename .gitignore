@@ -1,0 +1,20 @@
+# Git
+.git/
+
+# Logs
+error_log
+*.log
+includes/error_log
+
+# Temporary backups
+*.backup-*
+
+# Database dump (production data)
+osudlagb_TimePlus.sql
+
+# Dependencies (reinstall using Composer)
+vendor/
+
+# OS files
+.DS_Store
+Thumbs.db
