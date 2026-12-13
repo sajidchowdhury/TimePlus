@@ -3,19 +3,21 @@
 class Dbh {
     protected function connect() {
         try {
-            //inventory
-           $username = 'timeplus_user';  // Your database username
-           $password = '874dd772681ffb99edb58c212ef045d65d2eabbabbe86400f6133672a5480ce0';      // Your database password
+            // Credentials live in includes/secrets.php (untracked).
+            // Copy includes/secrets.sample.php to includes/secrets.php on the server.
+            require_once __DIR__ . '/../includes/secrets_loader.php';
+            $secrets  = secrets_load();
+            $username = $secrets['db_user'];
+            $password = $secrets['db_pass'];
 
-           //$username = 'root'; 
-            //$password = ''; 
             $dbh = new PDO('mysql:host=localhost;dbname=timeplus_db;charset=utf8mb4', $username, $password);
             // Set PDO error mode to exception
             $dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             return $dbh;
         } catch (PDOException $e) {
-            // Print error message and terminate script
-            die("Error! - " . $e->getMessage());
+            // Log the real error server-side; never show credentials/DSN to visitors
+            error_log('[TimePlus DB] ' . $e->getMessage());
+            die("Database connection failed. Check the server error log for details.");
         }
     }
 

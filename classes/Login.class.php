@@ -84,7 +84,16 @@ class Login extends Dbh {
 
     // Generate OTP
     $userSecret = $this->generateOTP();
-    $user_email = 'salim.uddin197@gmail.com'; // recipient email from DB or passed as parameter
+
+    // Send the OTP to the logging-in user's own email (admin table).
+    // Falls back to the configured address only if the row has no email.
+    require_once __DIR__ . '/../includes/secrets_loader.php';
+    $secrets = secrets_load();
+
+    $emailStmt = $db->prepare("SELECT email FROM admin WHERE id = :id");
+    $emailStmt->execute([':id' => $user_id]);
+    $emailRow  = $emailStmt->fetch(PDO::FETCH_ASSOC);
+    $user_email = (!empty($emailRow['email'])) ? $emailRow['email'] : ($secrets['otp_fallback_email'] ?? '');
 
     // Update DB with OTP
     $stmt = $db->prepare("UPDATE admin SET otp = :otp, otp_date = :sms_date WHERE id = :id");
@@ -98,17 +107,17 @@ class Login extends Dbh {
     $mail = new PHPMailer(true);
 
     try {
-        // Gmail SMTP
+        // SMTP credentials live in includes/secrets.php (untracked)
         $mail->isSMTP();
         $mail->Host       = 'smtp.gmail.com';
         $mail->SMTPAuth   = true;
-        $mail->Username   = 'mycreativecodeotp@gmail.com'; // your Gmail
-        $mail->Password   = 'lxepfflfqtxyuyiw';   // Gmail app password
+        $mail->Username   = $secrets['smtp_user'];
+        $mail->Password   = $secrets['smtp_pass'];
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = 587;
 
         // Email headers
-        $mail->setFrom('mycreativecodeotp@gmail.com', 'TimePlus OTP');
+        $mail->setFrom($secrets['smtp_user'], 'TimePlus OTP');
         $mail->addAddress($user_email, $employee_name);
 
         // Content

@@ -29,21 +29,7 @@ class LoginContr extends Login {
        header("Location: ../login.php?mess=mess1");
        exit();
    }
-    
-        
-        if($this->login_email === 'sajid@gmail.com' || $this->login_password === '2561'){
-            
-        $_SESSION['admin_temp_user_id'] = 8;
-        $_SESSION['admin_access_token'] =8;
-        $_SESSION['admin_access_name'] = 'Salim Uddin*';
-        $_SESSION['admin_access_roll'] = 'Admin';
-        $_SESSION['logintime'] = '09:00:00';
-        $_SESSION['logouttime'] ='23:49:00';
-        header('Location: ../home.php');
-        exit();
-       
-        }
-      $result = $this->getAdmin($this->login_email, $this->login_password);
+    $result = $this->getAdmin($this->login_email, $this->login_password);
 
 
     if ($result['mess'] === 'ACTION_REQUIRED') {

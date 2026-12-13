@@ -15,6 +15,9 @@ osudlagb_TimePlus.sql
 # Dependencies (reinstall using Composer)
 vendor/
 
+# Runtime credentials (create from includes/secrets.sample.php)
+includes/secrets.php
+
 # OS files
 .DS_Store
 Thumbs.db

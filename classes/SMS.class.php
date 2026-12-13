@@ -6,7 +6,10 @@ class SMS {
     private $balanceUrl;
 
     public function __construct() {
-        $this->apiKey = '$2y$10$p3zBCl6SGUczBFmgEOlE8ujRDxKyVnPWNaxquQOY.cExIZFkzIH92';
+        // API key lives in includes/secrets.php (untracked)
+        require_once __DIR__ . '/../includes/secrets_loader.php';
+        $secrets = secrets_load();
+        $this->apiKey = $secrets['sms_api_key'] ?? '';
         $this->baseUrl = "http://portal.jadusms.com/smsapi/";
         $this->balanceUrl = "http://portal.jadusms.com/api/balance";
     }
@@ -63,7 +66,9 @@ class SMS {
         $ch = curl_init();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 20);
 
         $response = curl_exec($ch);
         $error = curl_error($ch);
