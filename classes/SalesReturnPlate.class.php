@@ -16,6 +16,7 @@ class SalesReturnPlate {
 
 
         $content =  '';
+        $csrfToken = htmlspecialchars($_SESSION['csrf_token'] ?? '', ENT_QUOTES, 'UTF-8');
 
 
         $content .=  ' <div class="row">
@@ -29,6 +30,7 @@ class SalesReturnPlate {
               <!-- /.card-header -->
               <!-- form start -->
               <form role="form" action="" method="get">
+                <input type="hidden" id="report_csrf_token" value="'.$csrfToken.'">
 
                 <div class="card-body">
                 <div class="row">

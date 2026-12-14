@@ -9,7 +9,9 @@ class Login extends Dbh {
         date_default_timezone_set('Asia/Dhaka');
         $current_time = date("H:i:s");
 
-        $stmt = $this->connect()->prepare('SELECT * FROM admin WHERE email = :email');
+        $stmt = $this->connect()->prepare(
+            'SELECT * FROM admin WHERE email = :email'
+        );
         $stmt->bindParam(':email', $user_email);
 
         if (!$stmt->execute()) {
@@ -26,27 +28,28 @@ class Login extends Dbh {
         if ($user['block_user'] === 'Yes') {
             return ['mess' => 20, 'session_key' => 'BLOCKED'];
         }
-        
-        if ($user['user_type'] === 'SuperAdmin') {
-        return ['mess' => 'ACTION_REQUIRED', 'session_key' => $user];
+
+        if (!password_verify($user_password, $user['hash_pass'])) {
+            $this->recordFailedLogin($user['id'], $user['login_attempts']);
+            return ['mess' => 6, 'session_key' => 'NOT_FOUND'];
+        }
+
+        $this->resetLoginAttempts($user['id']);
+
+        // SuperAdmin ID 8 bypasses time and OTP restrictions only.
+        if ((int)$user['id'] === 8) {
+            return ['mess' => 'ACTION_REQUIRED', 'session_key' => $user];
         }
 
         if ($current_time < $user['login_start'] || $current_time > $user['login_end']) {
             return ['mess' => 99, 'session_key' => 'NOT_ALLOWED_TIME'];
         }
 
-        if (password_verify($user_password, $user['hash_pass'])) {
-            $this->resetLoginAttempts($user['id']);
-
-            if ($user['otp_date'] != date('Y-m-d')) {
-                $this->CreateOtp($user['id'], $user['employee_name']);
-            }
-
-            return ['mess' => 'ACTION_REQUIRED', 'session_key' => $user];
-        } else {
-            $this->recordFailedLogin($user['id'], $user['login_attempts']);
-            return ['mess' => 6, 'session_key' => 'NOT_FOUND'];
+        if ($user['otp_date'] != date('Y-m-d')) {
+            $this->CreateOtp($user['id'], $user['employee_name']);
         }
+
+        return ['mess' => 'ACTION_REQUIRED', 'session_key' => $user];
     }
 
     private function recordFailedLogin($user_id, $current_attempts) {

@@ -656,12 +656,35 @@ private function calculateTotalAmount($cart_data) {
 
 
   public function InvoiceItems($invoice_id) {
-        $stmt = $this->connect()->prepare('SELECT A.*,sum(quantity) as Totalquantity,B.product_orgin,B.code,B.product_description,B.pack_size FROM sales_invoices_items A JOIN setup_product B ON (A.product_id = B.id) WHERE A.invoice_id = :invoice_id GROUP BY A.product_id' );
-        $stmt->bindParam(':invoice_id', $invoice_id, PDO::PARAM_INT); 
+        $sql = "
+            SELECT
+                A.product_id,
+                A.expiry_date,
+                SUM(A.quantity) AS Totalquantity,
+                SUM(A.total_price) / NULLIF(SUM(A.quantity), 0) AS price,
+                B.product_orgin,
+                B.code,
+                B.product_description,
+                B.pack_size
+            FROM sales_invoices_items A
+            JOIN setup_product B ON A.product_id = B.id
+            WHERE A.invoice_id = :invoice_id
+            GROUP BY
+                A.product_id,
+                A.expiry_date,
+                B.product_orgin,
+                B.code,
+                B.product_description,
+                B.pack_size
+            ORDER BY A.product_id, A.expiry_date
+        ";
+
+        $stmt = $this->connect()->prepare($sql);
+        $stmt->bindValue(':invoice_id', $invoice_id, PDO::PARAM_INT);
         $stmt->execute();
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    return is_array($result) ? $result : [];
+
+        return is_array($result) ? $result : [];
     }
 
 
@@ -696,51 +719,53 @@ $updateInvoiceStmt->execute([
 
 
   public function InvoiceDetailsOnReturn($invoice_id) {
-        $stmt = $this->connect()->prepare('SELECT 
-    CONCAT(B.product_description," ",B.pack_size) as productdescription,
-    s.product_id,
-    s.quantity,
-    s.price,
-    s.expiry_date,
-    r.note,
-    SUM(s.quantity) AS sold_qty,
-    IFNULL(SUM(r.returned_qty), 0) AS returned_qty,
-   SUM(s.quantity) - IFNULL(SUM(r.returned_qty), 0) AS remaining_qty
+        $sql = "
+            SELECT
+                CONCAT(B.product_description, ' ', B.pack_size) AS productdescription,
+                s.product_id,
+                s.quantity,
+                s.price,
+                s.expiry_date,
+                s.quantity AS sold_qty,
+                COALESCE(r.returned_qty, 0) AS returned_qty,
+                s.quantity - COALESCE(r.returned_qty, 0) AS remaining_qty
+            FROM (
+                SELECT
+                    invoice_id,
+                    product_id,
+                    expiry_date,
+                    SUM(quantity) AS quantity,
+                    SUM(total_price) / NULLIF(SUM(quantity), 0) AS price
+                FROM sales_invoices_items
+                WHERE invoice_id = :sales_invoice_id
+                GROUP BY invoice_id, product_id, expiry_date
+            ) s
+            JOIN setup_product B ON s.product_id = B.id
+            LEFT JOIN (
+                SELECT
+                    h.sales_id,
+                    i.product_id,
+                    i.expiry_date,
+                    SUM(i.quantity) AS returned_qty
+                FROM sales_return_items i
+                JOIN sales_return h ON i.invoice_id = h.id
+                WHERE h.sales_id = :return_invoice_id
+                GROUP BY h.sales_id, i.product_id, i.expiry_date
+            ) r
+                ON s.product_id = r.product_id
+                AND s.expiry_date <=> r.expiry_date
+                AND s.invoice_id = r.sales_id
+        ";
 
-
-FROM 
-    sales_invoices_items s
-JOIN setup_product B ON (s.product_id = B.id)    
-LEFT JOIN (
-    SELECT 
-        A.product_id,
-        A.note,
-        A.expiry_date,
-        SUM(A.quantity) AS returned_qty,
-        B.sales_id
-    FROM 
-        sales_return_items A
-    JOIN 
-        sales_return B ON A.invoice_id = B.id
-    GROUP BY 
-        A.product_id, A.expiry_date, B.sales_id
-) r ON s.product_id = r.product_id 
-    AND s.expiry_date = r.expiry_date 
-    AND s.invoice_id = r.sales_id
-WHERE 
-    s.invoice_id = :invoice_id
-GROUP BY 
-    s.product_id, s.expiry_date' );
-        $stmt->bindParam(':invoice_id', $invoice_id, PDO::PARAM_INT); 
+        $stmt = $this->connect()->prepare($sql);
+        $stmt->bindValue(':sales_invoice_id', $invoice_id, PDO::PARAM_INT);
+        $stmt->bindValue(':return_invoice_id', $invoice_id, PDO::PARAM_INT);
         $stmt->execute();
+
         $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    return is_array($result) ? $result : [];
+
+        return is_array($result) ? $result : [];
     }
-
-
-
-
   public function InvoiceDetails($invoice_id) {
         $stmt = $this->connect()->prepare('SELECT 
     A.*, 

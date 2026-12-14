@@ -180,7 +180,7 @@ $due = $invoicePrice - $PaidNow;
 
 $discountFormatted = number_format($discount, 2, '.', '');
 $invoicePriceFormatted = number_format($invoicePrice, 2, '.', '');
-$totalFormatted = number_format($total, 2, '.', '');
+$totalFormatted = number_format($invoiceTotal, 2, '.', '');
 $paidFormatted = number_format($PaidNow, 2, '.', '');
 $dueFormatted = number_format($due, 2, '.', '');
 

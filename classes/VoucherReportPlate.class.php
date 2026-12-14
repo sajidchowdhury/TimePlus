@@ -16,6 +16,7 @@ class VoucherReportPlate {
 
 
         $content =  '';
+          $csrfToken = htmlspecialchars($_SESSION["csrf_token"] ?? "", ENT_QUOTES, "UTF-8");
 
 
         $content .=  ' <div class="row">
@@ -28,7 +29,7 @@ class VoucherReportPlate {
               </div>
               <!-- /.card-header -->
               <!-- form start -->
-              <form role="form" action="" method="get">
+              <form role="form" action="" method="get"><input type="hidden" id="report_csrf_token" value="__REPORT_CSRF_TOKEN__">
 
                 <div class="card-body">
                 <div class="row">
@@ -87,6 +88,7 @@ class VoucherReportPlate {
       ';
 
 
+$content = str_replace("__REPORT_CSRF_TOKEN__", $csrfToken, $content);
 print $content;
 
 

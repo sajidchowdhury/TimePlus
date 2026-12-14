@@ -24,7 +24,10 @@ function ReportWiseData(type) {
     $.ajax({
         type: 'POST',
         url: 'includes/reportTypewiseData.inc.php',
-        data: { report_type: JSON.stringify(report_type) }, 
+        data: {
+            report_type: JSON.stringify(report_type),
+            csrf_token: $('#report_csrf_token').val()
+        }, 
         dataType: 'json', 
         success: function(response) {
             document.getElementById('load-date-content').innerHTML = response.date_content || '';
@@ -71,16 +74,16 @@ $(document).ready(function () {
         }
 
         var related_id = $("#related_id").val() || ""; 
-        var relatedid = $('#'+ related_id).val();
-            
-
+        var relatedElement = related_id ? document.getElementById(related_id) : null;
+        var relatedid = relatedElement ? relatedElement.value : '';
         // Prepare data object
         var requestData = {
             report_name: report_name,
             report_type: reportType,
             date_from: date_from,
             date_to: date_to,
-            relatedid: relatedid
+            relatedid: relatedid,
+            csrf_token: $('#report_csrf_token').val()
         };
 
 console.log(requestData);

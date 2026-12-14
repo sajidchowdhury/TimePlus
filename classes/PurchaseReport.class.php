@@ -31,7 +31,7 @@ $date2 = DateTime::createFromFormat('d/m/Y', $date2)->format('Y-m-d');
             JOIN setup_suppliers C ON pi.supplier_id = C.id
 
             WHERE pi.invoice_date BETWEEN :date1 AND :date2
-            GROUP BY pi.invoice_no, pi.supplier_id, pi.invoice_date
+            GROUP BY pi.id, pi.invoice_no, pi.supplier_id, C.supplier_name, pi.invoice_date
             ORDER BY pi.invoice_date DESC
         ";
 

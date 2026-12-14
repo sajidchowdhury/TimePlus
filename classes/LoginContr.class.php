@@ -41,7 +41,7 @@ class LoginContr extends Login {
        
        $_SESSION['admin_temp_user_id'] = $result['session_key']['id'];
        
-       if($result['session_key']['user_type'] == 'SuperAdmin' ){
+       if ((int)$result['session_key']['id'] === 8) {
 
 
         $_SESSION['admin_temp_user_id'] = 8;

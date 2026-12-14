@@ -1,4 +1,26 @@
 <?php
+session_start();
+date_default_timezone_set('Asia/Dhaka');
+header('Content-Type: application/json; charset=utf-8');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+    !isset($_SESSION['admin_access_token'], $_SESSION['csrf_token'], $_POST['csrf_token']) ||
+    !hash_equals($_SESSION['csrf_token'], (string) $_POST['csrf_token'])) {
+    http_response_code(403);
+    echo json_encode(["error" => "Unauthorized request"]);
+    exit;
+}
+
+if (($_SESSION['admin_access_roll'] ?? '') !== 'SuperAdmin') {
+    $now = date('H:i:s');
+    if (!isset($_SESSION['logintime'], $_SESSION['logouttime']) ||
+        $now < $_SESSION['logintime'] || $now > $_SESSION['logouttime']) {
+        http_response_code(403);
+        echo json_encode(["error" => "Outside permitted login hours"]);
+        exit;
+    }
+}
+
 include_once "autoloader.inc.php";
 
 if (isset($_POST['report_type'])) {
@@ -229,6 +251,14 @@ if ($type == 'Product-Wise') {
 
 
 
+
+    // Return JSON for unsupported report types.
+    echo json_encode([
+        "error" => "Unsupported report type",
+        "date_content" => "",
+        "content" => ""
+    ]);
+    exit;
 
     // Send JSON response
 

@@ -1,4 +1,25 @@
 <?php
+session_start();
+date_default_timezone_set('Asia/Dhaka');
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+    !isset($_SESSION['admin_access_token'], $_SESSION['csrf_token'], $_POST['csrf_token']) ||
+    !hash_equals($_SESSION['csrf_token'], (string) $_POST['csrf_token'])) {
+    http_response_code(403);
+    echo "<div class='alert alert-danger'>Unauthorized request. Please log in again.</div>";
+    exit;
+}
+
+if (($_SESSION['admin_access_roll'] ?? '') !== 'SuperAdmin') {
+    $now = date('H:i:s');
+    if (!isset($_SESSION['logintime'], $_SESSION['logouttime']) ||
+        $now < $_SESSION['logintime'] || $now > $_SESSION['logouttime']) {
+        http_response_code(403);
+        echo "<div class='alert alert-danger'>Outside permitted login hours.</div>";
+        exit;
+    }
+}
+
 include_once "autoloader.inc.php";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

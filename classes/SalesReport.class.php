@@ -25,7 +25,6 @@ class SalesReport extends Dbh {
         FROM sales_invoices pi
         JOIN setup_customer C ON pi.customer_id = C.id
         WHERE pi.invoice_date BETWEEN :date1 AND :date2
-        GROUP BY pi.invoice_no, pi.customer_id, pi.invoice_date
         ORDER BY pi.invoice_date DESC
     ";
 

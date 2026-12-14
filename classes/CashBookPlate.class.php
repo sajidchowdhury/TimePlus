@@ -28,7 +28,7 @@ class CashBookPlate {
               </div>
               <!-- /.card-header -->
               <!-- form start -->
-              <form role="form" action="" method="get">
+              <form role="form" action="" method="get"><input type="hidden" id="report_csrf_token" value="__REPORT_CSRF_TOKEN__">
 
                 <div class="card-body">
                 <div class="row">
@@ -84,6 +84,7 @@ class CashBookPlate {
       ';
 
 
+$content = str_replace("__REPORT_CSRF_TOKEN__", htmlspecialchars($_SESSION["csrf_token"] ?? "", ENT_QUOTES, "UTF-8"), $content);
 print $content;
 
 
