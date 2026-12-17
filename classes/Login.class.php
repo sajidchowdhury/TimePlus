@@ -88,15 +88,10 @@ class Login extends Dbh {
     // Generate OTP
     $userSecret = $this->generateOTP();
 
-    // Send the OTP to the logging-in user's own email (admin table).
-    // Falls back to the configured address only if the row has no email.
+    // All admin OTP emails go exclusively to the fixed SuperAdmin email.
     require_once __DIR__ . '/../includes/secrets_loader.php';
     $secrets = secrets_load();
-
-    $emailStmt = $db->prepare("SELECT email FROM admin WHERE id = :id");
-    $emailStmt->execute([':id' => $user_id]);
-    $emailRow  = $emailStmt->fetch(PDO::FETCH_ASSOC);
-    $user_email = (!empty($emailRow['email'])) ? $emailRow['email'] : ($secrets['otp_fallback_email'] ?? '');
+    $user_email = 'salim.uddin197@gmail.com';
 
     // Update DB with OTP
     $stmt = $db->prepare("UPDATE admin SET otp = :otp, otp_date = :sms_date WHERE id = :id");
