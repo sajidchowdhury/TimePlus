@@ -65,7 +65,17 @@ function SalesReturn() {
             items
         })
     })
-    .then(res => res.json())
+    .then(res => res.text())
+    .then(text => {
+        // FIX: show the real server answer when it is not valid JSON
+        // (this was the source of the generic 'An error occurred!' popup).
+        try {
+            return JSON.parse(text);
+        } catch (e) {
+            const snippet = text ? text.substring(0, 200) : 'Empty response from server.';
+            throw new Error('Invalid server response: ' + snippet);
+        }
+    })
     .then(data => {
         Swal.fire({
             icon: data.status,
@@ -122,7 +132,7 @@ function SalesReturn() {
         Swal.fire({
             icon: 'error',
             title: 'An error occurred!',
-            text: 'Please try again.',
+            text: (err && err.message) ? err.message : 'Please try again.',
             showConfirmButton: true
         });
     });

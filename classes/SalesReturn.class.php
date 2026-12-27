@@ -57,10 +57,14 @@ $poster = $_SESSION['admin_access_token'] ?? 0;
 
             $product_id = $item['product_id'];
             $return_now = $item['return_now'];
-            $note = $item['note'];
+            $note = isset($item['note']) && trim((string) $item['note']) !== '' ? $item['note'] : 'N/A';
             $price = $item['price'];
             $total_price = $return_now * $price;
-            $expiry_date = $item['expiry_date'];
+            // FIX: an empty/zero expiry date must be stored as NULL, otherwise
+            // strict SQL mode rejects the insert ("Incorrect date value: ''").
+            $expiry_date = (isset($item['expiry_date']) && $item['expiry_date'] !== '' && $item['expiry_date'] !== '0000-00-00')
+                ? $item['expiry_date']
+                : null;
 
 
             $stmt = $pdo->prepare("INSERT INTO sales_return_items (invoice_id, sales_id, product_id, quantity, price, expiry_date, poster, total_price, note) 
@@ -120,8 +124,15 @@ $poster = $_SESSION['admin_access_token'] ?? 0;
         return ["status" => "success", "message" => "Invoice created successfully" , "invoice_id" => $invoice_id,"transaction_id" => $transaction_id ];
 
     } catch (Exception $e) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
+        // FIX: guard the rollback so a dropped/stale connection inside the catch
+        // cannot throw a second, uncaught error (that produced a blank 500 body
+        // and the generic "An error occurred! Please try again" in the UI).
+        try {
+            if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+        } catch (Throwable $rollbackError) {
+            error_log('[TimePlus SalesReturn] rollback failed: ' . $rollbackError->getMessage());
         }
         return ["status" => "error", "message" => $e->getMessage()];
     }

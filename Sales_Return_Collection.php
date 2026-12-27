@@ -8,6 +8,13 @@ $invoiceId = $_GET['related_id'];
 $invoice_info = $data->InvoiceDetails($invoiceId);
 $invoice_items = $data->InvoiceDetailsOnReturn($invoiceId);
 
+// FIX: if the invoice could not be loaded show a clean message instead of
+// crashing the modal ("Call to a member function format() on bool").
+if (!$invoice_info || !is_array($invoice_info)) {
+    print '<div class="alert alert-danger m-3">Invoice not found or could not be loaded. Please refresh and try again.</div>';
+    exit;
+}
+
 $invoice_date = DateTime::createFromFormat('Y-m-d', $invoice_info['invoice_date'])->format('d-m-Y');
 $invoiceNumber = $invoice_info['invoice_no'];
 $invoiceDiscount = $invoice_info['discount'];
@@ -45,7 +52,14 @@ $content .= "<table class='table table-bordered table-striped table-condensed' s
 </tr>";
 
 foreach ($invoice_items as $index => $item) {
-    $expiry_date = DateTime::createFromFormat('Y-m-d', $item['expiry_date'])->format('d-m-Y');
+    // FIX: items without an expiry date (NULL/empty in DB) previously crashed
+    // the whole modal here (format() called on false). Show N/A instead.
+    $expiry_raw = isset($item['expiry_date']) ? $item['expiry_date'] : null;
+    if ($expiry_raw !== null && $expiry_raw !== '' && $expiry_raw !== '0000-00-00') {
+        $expiry_date = DateTime::createFromFormat('Y-m-d', $expiry_raw)->format('d-m-Y');
+    } else {
+        $expiry_date = 'N/A';
+    }
     $unit_price = $item['price'];
     $discounted_unit_price = $unit_price * (1 - ($invoiceDiscount / 100));
 
