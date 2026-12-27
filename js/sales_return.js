@@ -145,8 +145,13 @@ function SalesReturn() {
 function DeleteInvoice(item_id) {
     var delete_type = $('#delete_type').val();
 
+    // FIX: submit to the document-root endpoint. The server deny rule that
+    // blocks includes/SalesReturn.inc.php also blocks
+    // includes/SalesReturnData.inc.php with a bare "403 Forbidden" page
+    // before PHP runs, so the request goes to the root-level copy of the
+    // same handler (Sales_Return_Data_Endpoint.php simply includes it).
     $.ajax({
-        url: 'includes/SalesReturnData.inc.php',
+        url: 'Sales_Return_Data_Endpoint.php',
         type: 'POST',
         data: {
             action: 'delete_from_cart',
@@ -154,11 +159,24 @@ function DeleteInvoice(item_id) {
             delete_type: delete_type
         },
         success: function(response) {
-            var result = JSON.parse(response);
+            var result;
+            try {
+                result = JSON.parse(response);
+            } catch (e) {
+                // FIX: show the real server answer when it is not valid JSON
+                console.error('Invalid server response:', response);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Delete failed',
+                    text: 'Server returned an invalid response: ' + String(response || '').substring(0, 120),
+                    showConfirmButton: true
+                });
+                return;
+            }
             console.log(result);
 
             Swal.fire({
-                icon: 'success', // Show correct icon
+                icon: (result.status === 'success') ? 'success' : 'error', // Show correct icon
                 title: result.message,
                 showConfirmButton: false,
                 timer: 2000
@@ -168,6 +186,17 @@ function DeleteInvoice(item_id) {
                                 document.getElementById('searchReport').click();
 
             }
+        },
+        error: function(xhr) {
+            // FIX: without an error handler a blocked/failed request used to
+            // fail silently in the console with no message for the user.
+            console.error('Delete request failed:', xhr.status, xhr.responseText);
+            Swal.fire({
+                icon: 'error',
+                title: 'Delete failed',
+                text: 'Server error ' + xhr.status + '. Please try again.',
+                showConfirmButton: true
+            });
         }
     });
 }
