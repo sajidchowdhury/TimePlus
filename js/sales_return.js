@@ -55,7 +55,10 @@ function SalesReturn() {
     }
 
     // Send all data
-    fetch('includes/SalesReturn.inc.php', {
+    // FIX: submit to the document-root endpoint. Some nginx/panel security
+    // rules deny HTTP access to "includes/" paths with a bare 403 Forbidden,
+    // so the request goes to the root-level copy of the same handler.
+    fetch('Sales_Return_Endpoint.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
