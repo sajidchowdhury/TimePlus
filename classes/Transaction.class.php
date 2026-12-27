@@ -20,7 +20,62 @@ class Transaction extends Dbh {
         
 
         date_default_timezone_set('Asia/Dhaka');
-        $time = ($time === 'null') ? time() : $time;
+
+        /*
+         * FIX ("Transaction failed: SQLSTATE[01000]: Warning: 1265 Data
+         * truncated for column 'time'"):
+         * Callers pass different formats here - unix timestamps (Sales,
+         * Purchase, vouchers), 'H:i:s' strings (sales return) or nothing.
+         * When the bound value does not match the actual column type of
+         * account_transaction.time, MySQL raises warning 1265 and, because
+         * the connection uses PDO::ERRMODE_EXCEPTION, that aborts the whole
+         * flow. Detect the real column type and normalize the value to it.
+         */
+        $time = ($time === 'null' || $time === null) ? time() : $time;
+
+        $timeColType = '';
+        try {
+            $colStmt = $pdo->query("SHOW COLUMNS FROM account_transaction LIKE 'time'");
+            $colRow  = $colStmt ? $colStmt->fetch(PDO::FETCH_ASSOC) : false;
+            if ($colRow && !empty($colRow['Type'])) {
+                $timeColType = strtoupper((string) $colRow['Type']);
+            }
+        } catch (Throwable $colErr) {
+            error_log('[TimePlus Transaction] time column detection failed: ' . $colErr->getMessage());
+        }
+
+        $numericInput = is_int($time) || (is_string($time) && ctype_digit($time));
+
+        if (preg_match('/^(TINYINT|SMALLINT|MEDIUMINT|INT|INTEGER|BIGINT|DECIMAL|FLOAT|DOUBLE)/', $timeColType)) {
+            // Numeric column: store a unix timestamp.
+            $time = $numericInput ? (int) $time : (int) (strtotime((string) $time) ?: time());
+        } elseif ($timeColType === 'TIME') {
+            // Time-of-day column: store 'HH:MM:SS'.
+            if ($numericInput) {
+                $time = date('H:i:s', (int) $time);
+            } else {
+                $ts = strtotime((string) $time);
+                $time = ($ts === false) ? date('H:i:s') : date('H:i:s', $ts);
+            }
+        } elseif (preg_match('/^(VAR)?CHAR\((\d+)\)/', $timeColType, $m)) {
+            // String column: fit the value to its length.
+            if ((int) $m[2] >= 19) {
+                $ts = strtotime((string) $time);
+                $time = ($ts === false) ? date('Y-m-d H:i:s') : date('Y-m-d H:i:s', $ts);
+            } else {
+                $ts = strtotime((string) $time);
+                $time = ($ts === false) ? date('H:i:s') : date('H:i:s', $ts);
+            }
+        } else {
+            // DATETIME / TIMESTAMP / DATE / unknown: store a full datetime
+            // string - MySQL keeps the relevant part for each column type.
+            if ($numericInput) {
+                $time = date('Y-m-d H:i:s', (int) $time);
+            } else {
+                $ts = strtotime((string) $time);
+                $time = ($ts === false) ? date('Y-m-d H:i:s') : date('Y-m-d H:i:s', $ts);
+            }
+        }
 
 
 
